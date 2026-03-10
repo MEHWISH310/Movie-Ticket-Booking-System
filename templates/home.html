@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-content text-center">
+            <h1 class="hero-title">Lights. Camera. Action.</h1>
+            <p class="hero-subtitle">
+                Welcome to <strong>TicketEase</strong> — where every movie becomes a memory!  
+                Discover the latest blockbusters, book your seats instantly, and experience cinema with seamless ease.
+            </p>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="hero-buttons">
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-sign-in-alt me-2"></i>Login
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-user-plus me-2"></i>Register
+                </a>
+            </div>
+            {% else %}
+            <div class="hero-buttons">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-success btn-lg me-3">
+                    <i class="fas fa-ticket-alt me-2"></i>Book Tickets
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-film me-2"></i>Browse Movies
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Movies -->
+<section class="section py-5 bg-dark">
+    <div class="container">
+        <h2 class="section-title text-center mb-5">Now Showing</h2>
+        <div class="row">
+            {% if current_showtimes %}
+                {% for showtime in current_showtimes %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="movie-card h-100">
+                        <div class="movie-header bg-primary text-white p-4 text-center">
+                            <i class="fas fa-film fa-3x mb-3"></i>
+                            <h5 class="movie-title">{{ showtime.movie.title }}</h5>
+                            <span class="rating-badge">{{ showtime.movie.rating }}</span>
+                        </div>
+                        <div class="movie-info p-3">
+                            <p class="movie-genre text-muted mb-2">
+                                <i class="fas fa-theater-masks me-1"></i>{{ showtime.movie.genre }}
+                            </p>
+                            <p class="movie-duration text-muted mb-2">
+                                <i class="fas fa-clock me-1"></i>{{ showtime.movie.duration }} min
+                            </p>
+                            <p class="movie-description small text-muted mb-3">
+                                {{ showtime.movie.description[:100] }}...
+                            </p>
+                            <div class="showtime-details">
+                                <p class="showtime-info mb-2">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    <strong>{{ showtime.show_datetime.strftime('%b %d, %Y') }}</strong>
+                                </p>
+                                <p class="showtime-info mb-2">
+                                    <i class="fas fa-clock me-1"></i>
+                                    <strong>{{ showtime.show_datetime.strftime('%I:%M %p') }}</strong>
+                                </p>
+                                <p class="showtime-info mb-3">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    <small>{{ showtime.theater.name }}</small>
+                                </p>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="price h5 text-warning">${{ "%.2f"|format(showtime.price) }}</span>
+                                {% if current_user.is_authenticated %}
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-ticket-alt me-1"></i>Book Now
+                                </a>
+                                {% else %}
+                                <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-sign-in-alt me-1"></i>Login to Book
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-film fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Movies Currently Showing</h4>
+                    <p class="text-muted">Check back later for new movie releases and showtimes.</p>
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-warning">
+                        <i class="fas fa-plus me-1"></i>Add Movies as Admin
+                    </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="section py-5 bg-black">
+    <div class="container">
+        <h2 class="section-title text-center mb-5">Why Choose TicketEase?</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    <h4>Live Schedules</h4>
+                    <p>Access real-time movie schedules across top theaters nationwide with instant updates.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-ticket-alt"></i>
+                    </div>
+                    <h4>Easy Booking</h4>
+                    <p>Book, modify, and cancel your tickets with our intuitive and user-friendly interface.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h4>Secure Payments</h4>
+                    <p>Your transactions are protected with bank-level security and encryption.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h4>Mobile Friendly</h4>
+                    <p>Access our platform seamlessly on any device - desktop, tablet, or mobile.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h4>24/7 Support</h4>
+                    <p>Our dedicated support team is available round the clock to assist you.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h4>Instant Confirmation</h4>
+                    <p>Receive immediate booking confirmation with digital tickets sent to your email.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="section py-5 bg-dark">
+    <div class="container">
+        <h2 class="section-title text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-md-3 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon bg-success">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h4>1. Create Account</h4>
+                    <p>Sign up in seconds with our simple registration process.</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon bg-info">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h4>2. Browse Movies</h4>
+                    <p>Explore available movies, showtimes, and theater locations.</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon bg-warning">
+                        <i class="fas fa-ticket-alt"></i>
+                    </div>
+                    <h4>3. Book Tickets</h4>
+                    <p>Select your seats and confirm your booking instantly.</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-card text-center">
+                    <div class="feature-icon bg-primary">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    <h4>4. Enjoy Movie</h4>
+                    <p>Arrive at the theater and enjoy your cinematic experience!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

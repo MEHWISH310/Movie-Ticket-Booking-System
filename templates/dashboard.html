@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="container py-5">
+        <!-- Welcome Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="welcome-card">
+                    <h2>Welcome, {{ current_user.username }}! 🎬</h2>
+                    <p class="lead">
+                        {% if current_user.is_admin %}
+                        Manage movies and theaters in the system.
+                        {% else %}
+                        Book your favorite movies and enjoy the cinema experience.
+                        {% endif %}
+                    </p>
+                    {% if current_user.is_admin %}
+                    <span class="badge bg-warning text-dark">ADMIN MODE</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if current_user.is_admin %}
+        <!-- ========== ADMIN DASHBOARD ========== -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h4 class="mb-0"><i class="fas fa-film me-2"></i>Movie Management</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Add Movie Form -->
+                        <div class="mb-4 p-4 bg-dark rounded">
+                            <h5 class="text-warning mb-3"><i class="fas fa-plus-circle me-2"></i>Add New Movie</h5>
+                            <form method="POST" action="{{ url_for('add_movie') }}">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <input type="text" name="title" class="form-control" placeholder="Movie Title" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" name="genre" class="form-control" placeholder="Genre" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="number" name="duration" class="form-control" placeholder="Duration (minutes)" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="rating" class="form-control" placeholder="Rating" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="date" name="release_date" class="form-control" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <textarea name="description" class="form-control" placeholder="Movie Description" rows="3" required></textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-success w-100">
+                                            <i class="fas fa-plus me-2"></i>Add Movie
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Movies List -->
+                        <h5 class="text-warning mb-3"><i class="fas fa-list me-2"></i>All Movies</h5>
+                        {% if all_movies %}
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Title</th>
+                                        <th>Genre</th>
+                                        <th>Duration</th>
+                                        <th>Rating</th>
+                                        <th>Release Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for movie in all_movies %}
+                                    <tr>
+                                        <td>{{ movie.id }}</td>
+                                        <td>
+                                            <strong>{{ movie.title }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ movie.description[:50] }}...</small>
+                                        </td>
+                                        <td>{{ movie.genre }}</td>
+                                        <td>{{ movie.duration }} min</td>
+                                        <td><span class="badge bg-info">{{ movie.rating }}</span></td>
+                                        <td>{{ movie.release_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#editMovieModal{{ movie.id }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <form method="POST" action="{{ url_for('delete_movie', movie_id=movie.id) }}" class="d-inline" 
+                                                      onsubmit="return confirm('Delete {{ movie.title }}?');">
+                                                    <button type="submit" class="btn btn-danger">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-film fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Movies in Database</h5>
+                            <p class="text-muted">Add movies using the form above.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- ========== USER DASHBOARD ========== -->
+        <div class="row">
+            <!-- Bookings -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0"><i class="fas fa-ticket-alt me-2"></i>Your Bookings</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if bookings %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Movie</th>
+                                        <th>Theater</th>
+                                        <th>Showtime</th>
+                                        <th>Seats</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for booking in bookings %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ booking.showtime.movie.title }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ booking.showtime.movie.genre }}</small>
+                                        </td>
+                                        <td>{{ booking.showtime.theater.name }}</td>
+                                        <td>{{ booking.showtime.show_datetime.strftime('%b %d, %I:%M %p') }}</td>
+                                        <td>{{ booking.seats_booked }}</td>
+                                        <td>${{ "%.2f"|format(booking.total_amount) }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'secondary' }}">
+                                                {{ booking.status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if booking.status == 'confirmed' %}
+                                            <div class="btn-group-vertical btn-group-sm">
+                                                <!-- Update Booking Button -->
+                                                <button type="button" class="btn btn-warning btn-sm mb-1" data-bs-toggle="modal" data-bs-target="#updateBookingModal{{ booking.id }}">
+                                                    <i class="fas fa-edit me-1"></i>Update
+                                                </button>
+                                                <!-- Cancel Booking Button -->
+                                                <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking.id) }}" class="d-inline" 
+                                                      onsubmit="return confirm('Cancel this booking?');">
+                                                    <button type="submit" class="btn btn-danger btn-sm">
+                                                        <i class="fas fa-times me-1"></i>Cancel
+                                                    </button>
+                                                </form>
+                                            </div>
+                                            {% else %}
+                                            <span class="text-muted">No actions</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No bookings yet.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Your Stats</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-grid">
+                            <div class="stat-item text-center">
+                                <h4 class="text-primary">{{ bookings|length }}</h4>
+                                <small class="text-muted">Total</small>
+                            </div>
+                            <div class="stat-item text-center">
+                                <h4 class="text-success">
+                                    {{ bookings|selectattr('status', 'equalto', 'confirmed')|list|length }}
+                                </h4>
+                                <small class="text-muted">Active</small>
+                            </div>
+                            <div class="stat-item text-center">
+                                <h4 class="text-warning">
+                                    {{ bookings|selectattr('status', 'equalto', 'cancelled')|list|length }}
+                                </h4>
+                                <small class="text-muted">Cancelled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Movies -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0"><i class="fas fa-film me-2"></i>Available Movies</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if available_movies %}
+                        <div class="row">
+                            {% for movie in available_movies %}
+                            <div class="col-md-6 col-lg-4 mb-4">
+                                <div class="movie-card h-100">
+                                    <div class="movie-header bg-dark p-3 text-center">
+                                        <i class="fas fa-film fa-3x text-primary mb-2"></i>
+                                        <h5 class="movie-title">{{ movie.title }}</h5>
+                                        <span class="rating-badge">{{ movie.rating }}</span>
+                                    </div>
+                                    <div class="movie-info p-3">
+                                        <p class="movie-genre text-muted mb-2">
+                                            <i class="fas fa-theater-masks me-1"></i>{{ movie.genre }}
+                                        </p>
+                                        <p class="movie-duration text-muted mb-2">
+                                            <i class="fas fa-clock me-1"></i>{{ movie.duration }} min
+                                        </p>
+                                        <p class="movie-description small text-muted mb-3">
+                                            {{ movie.description }}
+                                        </p>
+                                        <div class="showtimes">
+                                            <small class="text-muted d-block mb-2">Available Showtimes:</small>
+                                            {% for showtime in movie.showtimes %}
+                                                {% if showtime.show_datetime >= now and showtime.available_seats > 0 %}
+                                                <div class="showtime-item d-flex justify-content-between align-items-center p-2 bg-dark rounded mb-2">
+                                                    <div>
+                                                        <small class="d-block">
+                                                            <i class="fas fa-calendar me-1"></i>
+                                                            {{ showtime.show_datetime.strftime('%b %d, %I:%M %p') }}
+                                                        </small>
+                                                        <small class="text-muted d-block">
+                                                            <i class="fas fa-map-marker-alt me-1"></i>
+                                                            {{ showtime.theater.name }}
+                                                        </small>
+                                                        <small class="text-info d-block">
+                                                            <i class="fas fa-chair me-1"></i>
+                                                            {{ showtime.available_seats }} seats left
+                                                        </small>
+                                                    </div>
+                                                    <div class="text-end">
+                                                        <span class="price h6">${{ "%.2f"|format(showtime.price) }}</span>
+                                                        <form method="POST" action="{{ url_for('book_ticket') }}" class="mt-1">
+                                                            <input type="hidden" name="showtime_id" value="{{ showtime.id }}">
+                                                            <div class="input-group input-group-sm">
+                                                                <input type="number" name="seats" value="1" min="1" max="{{ showtime.available_seats }}" class="form-control form-control-sm" style="width: 60px;">
+                                                                <button type="submit" class="btn btn-primary btn-sm">Book</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-film fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Movies Available</h5>
+                            <p class="text-muted">Check back later for new movie releases.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Update Booking Modals -->
+{% if not current_user.is_admin %}
+    {% for booking in bookings %}
+        {% if booking.status == 'confirmed' %}
+        <div class="modal fade" id="updateBookingModal{{ booking.id }}" tabindex="-1" aria-labelledby="updateBookingModalLabel{{ booking.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content bg-dark">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="updateBookingModalLabel{{ booking.id }}">Update Booking</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                        <div class="modal-body">
+                            <p class="text-light mb-3">
+                                Update seats for <strong>{{ booking.showtime.movie.title }}</strong><br>
+                                <small class="text-muted">at {{ booking.showtime.theater.name }}</small>
+                            </p>
+                            <div class="mb-3">
+                                <label class="form-label">Number of Seats</label>
+                                <input type="number" name="seats" class="form-control" 
+                                       value="{{ booking.seats_booked }}" 
+                                       min="1" 
+                                       max="{{ booking.seats_booked + booking.showtime.available_seats }}" 
+                                       required>
+                                <div class="form-text text-muted">
+                                    Maximum available: {{ booking.seats_booked + booking.showtime.available_seats }} seats
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-warning">Update Seats</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+<!-- Edit Movie Modals -->
+{% if current_user.is_admin %}
+    {% for movie in all_movies %}
+    <div class="modal fade" id="editMovieModal{{ movie.id }}" tabindex="-1" aria-labelledby="editMovieModalLabel{{ movie.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editMovieModalLabel{{ movie.id }}">Edit Movie: {{ movie.title }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ url_for('update_movie', movie_id=movie.id) }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" name="title" class="form-control" value="{{ movie.title }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Genre</label>
+                            <input type="text" name="genre" class="form-control" value="{{ movie.genre }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Duration</label>
+                            <input type="number" name="duration" class="form-control" value="{{ movie.duration }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Rating</label>
+                            <input type="text" name="rating" class="form-control" value="{{ movie.rating }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Release Date</label>
+                            <input type="date" name="release_date" class="form-control" value="{{ movie.release_date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3" required>{{ movie.description }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-warning">Update Movie</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endif %}
+{% endblock %}
